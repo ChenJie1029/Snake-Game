@@ -1,15 +1,17 @@
-﻿# CMakeList.txt: 顶层 CMake 项目文件，在此处执行全局配置
-# 并包含子项目。
-#
-cmake_minimum_required (VERSION 3.8)
+cmake_minimum_required(VERSION 3.20)
 
-# 如果支持，请为 MSVC 编译器启用热重载。
-if (POLICY CMP0141)
-  cmake_policy(SET CMP0141 NEW)
-  set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<IF:$<AND:$<C_COMPILER_ID:MSVC>,$<CXX_COMPILER_ID:MSVC>>,$<$<CONFIG:Debug,RelWithDebInfo>:EditAndContinue>,$<$<CONFIG:Debug,RelWithDebInfo>:ProgramDatabase>>")
-endif()
+project("Snake Game" LANGUAGES C CXX)
 
-project ("Snake Game")
+include(FetchContent)
 
-# 包含子项目。
-add_subdirectory ("Snake Game")
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+    SDL2
+    SOURCE_DIR "C:/Software/Developer/VisualStudio2022/Libraries/SDL2"
+)
+
+FetchContent_MakeAvailable(SDL2)
+
+add_subdirectory("Snake Game")
