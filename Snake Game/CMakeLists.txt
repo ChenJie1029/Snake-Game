@@ -1,7 +1,7 @@
 add_executable(CMakeTarget
     "Snake Game.cpp"
     "Snake Game.h"
- "Scene.h" "Scene.cpp" "World.h" "World.cpp")
+ "Scene.h" "Scene.cpp" "World.h" "World.cpp" "MovementSystem.h" "MovementSystem.cpp")
 
 set_property(TARGET CMakeTarget PROPERTY CXX_STANDARD 20)
 
