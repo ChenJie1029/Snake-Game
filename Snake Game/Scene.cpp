@@ -12,8 +12,8 @@ void Scene::SpawnCollectible() {
 	//std::uniform_real_distribution<float> dist(0.0f, 800.0f);// 决定范围[)
 
 	static std::mt19937 gen(std::random_device{}());
-	static std::uniform_real_distribution<float> distW(0.0f, 800.0f);
-	static std::uniform_real_distribution<float> distH(0.0f, 600.0f);
+	static std::uniform_real_distribution<float> distW(0.0f, 768.0f);
+	static std::uniform_real_distribution<float> distH(0.0f, 568.0f);
 
 	TransformComponent position{ distW(gen), distH(gen) };
 

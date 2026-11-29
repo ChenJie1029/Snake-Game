@@ -31,7 +31,7 @@ int main() {
 	World& world = scene.world;
 
 	const float blockSize = 32.0f;
-	SDL_SetWindowTitle(window, "Block Collector | Score 0");
+	SDL_SetWindowTitle(window, "Snake Game | Score: 0");
 
 	MovementSystem movementSystem;
 	const float moveSpeed = 200.0f;
@@ -50,7 +50,7 @@ int main() {
 			}
 			else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_r && event.key.repeat == 0) {
 				scene.Reset();
-				SDL_SetWindowTitle(window, "Block collector | Score 0");
+				SDL_SetWindowTitle(window, "Snake Game | Score: 0");
 			}
 		}
 
@@ -91,19 +91,29 @@ int main() {
 
 		movementSystem.Update(world, deltaTime);
 
+		const SDL_FRect windowBounds{ 0.0f, 0.0f, 800, 600 };
+
+		const TransformComponent& player = world.transforms.at(scene.playerId);
+		const SDL_FRect playerBounds{ player.x, player.y, blockSize, blockSize };
+
+		if (playerBounds.x <= 0.0f || playerBounds.y <= 0.0f || playerBounds.x + playerBounds.w >= windowBounds.w || playerBounds.y + playerBounds.h >= windowBounds.h) {
+			scene.Reset();
+			const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
+			SDL_SetWindowTitle(window, title.c_str());
+			continue;
+		}
+
 		if (world.transforms.contains(scene.collectibleId)) {
-			const TransformComponent& player = world.transforms.at(scene.playerId);
 			const TransformComponent& collectible = world.transforms.at(scene.collectibleId);
-			const SDL_FRect playerBounds{ player.x, player.y, blockSize, blockSize };
 			const SDL_FRect collectibleBounds{ collectible.x, collectible.y, blockSize, blockSize };
 
 			if (SDL_HasIntersectionF(&playerBounds, &collectibleBounds) == SDL_TRUE) {
 				const bool collected = world.DestroyEntity(scene.collectibleId);
 
 				if (collected) {
-					++scene.score;
+					scene.score++;
 					scene.SpawnCollectible();
-					const std::string title = "Block Collector | Score" + std::to_string(scene.score);
+					const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
 					SDL_SetWindowTitle(window, title.c_str());
 				}
 			}
