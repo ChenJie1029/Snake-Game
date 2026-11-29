@@ -4,6 +4,14 @@
 #pragma once
 
 #include <iostream>
+#include <string>
+#include <unordered_map>
+#include <vector>
+#include <cmath>
 #include <SDL.h>
+
+#include "World.h"
+#include "Scene.h"
+#include "MovementSystem.h"
 
 // TODO: 在此处引用程序需要的其他标头。
