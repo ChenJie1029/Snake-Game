@@ -33,8 +33,11 @@ int main() {
 	const float blockSize = 32.0f;
 	SDL_SetWindowTitle(window, "Snake Game | Score: 0");
 
-	MovementSystem movementSystem;
-	const float moveSpeed = 200.0f;
+	const float moveInterval = 0.15f;
+	float moveTimer = 0.0f;
+
+	float directionX = 1.0f;
+	float directionY = 0.0f;
 
 	const Uint64 performanceFrequency = SDL_GetPerformanceFrequency();
 	Uint64 previousCounter = SDL_GetPerformanceCounter();
@@ -52,6 +55,38 @@ int main() {
 				scene.Reset();
 				SDL_SetWindowTitle(window, "Snake Game | Score: 0");
 			}
+
+			if (event.type == SDL_KEYDOWN) {
+				switch (event.key.keysym.sym) {
+				case SDLK_w:
+					if (directionY == 0.0f) {
+						directionX = 0.0f;
+						directionY = -1.0f;
+					}
+					break;
+
+				case SDLK_s:
+					if (directionY == 0.0f) {
+						directionX = 0.0f;
+						directionY = 1.0f;
+					}
+					break;
+
+				case SDLK_a:
+					if (directionX == 0.0f) {
+						directionX = -1.0f;
+						directionY = 0.0f;
+					}
+					break;
+
+				case SDLK_d:
+					if (directionX == 0.0f) {
+						directionX = 1.0f;
+						directionY = 0.0f;
+					}
+					break;
+				}
+			}
 		}
 
 		if (!running) {
@@ -62,70 +97,68 @@ int main() {
 		const float deltaTime = static_cast<float>(currentCounter - previousCounter) / static_cast<float>(performanceFrequency);
 		previousCounter = currentCounter;
 
-		const Uint8* keyboardState = SDL_GetKeyboardState(nullptr);
-		float directionX = 0.0f;
-		float directionY = 0.0f;
 
-		if (keyboardState[SDL_SCANCODE_W]) {
-			directionY -= 1.0f;
-		}
-		if (keyboardState[SDL_SCANCODE_S]) {
-			directionY += 1.0f;
-		}
-		if (keyboardState[SDL_SCANCODE_A]) {
-			directionX -= 1.0f;
-		}
-		if (keyboardState[SDL_SCANCODE_D]) {
-			directionX += 1.0f;
-		}
 
-		const float length = std::sqrt(directionX * directionX + directionY * directionY);
-		if (length > 0.0f) {
-			directionX /= length;
-			directionY /= length;
-		}
+		moveTimer += deltaTime;
 
-		VelocityComponent& velocity = world.velocities.at(scene.playerId);
-		velocity.x = directionX * moveSpeed;
-		velocity.y = directionY * moveSpeed;
+		if (moveTimer >= moveInterval) {
+			moveTimer -= moveInterval;
 
-		movementSystem.Update(world, deltaTime);
+			const TransformComponent oldTail = scene.MoveSnake(directionX * blockSize, directionY * blockSize);
 
-		const SDL_FRect windowBounds{ 0.0f, 0.0f, 800, 600 };
+			const SDL_FRect windowBounds{ 0.0f, 0.0f, 800, 600 };
 
-		const TransformComponent& player = world.transforms.at(scene.playerId);
-		const SDL_FRect playerBounds{ player.x, player.y, blockSize, blockSize };
+			const TransformComponent& player = world.transforms.at(scene.playerId);
+			SDL_FRect playerBounds{ player.x, player.y, blockSize, blockSize };
 
-		if (playerBounds.x <= 0.0f || playerBounds.y <= 0.0f || playerBounds.x + playerBounds.w >= windowBounds.w || playerBounds.y + playerBounds.h >= windowBounds.h) {
-			scene.Reset();
-			const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
-			SDL_SetWindowTitle(window, title.c_str());
-			continue;
-		}
+			if (playerBounds.x <= 0.0f || playerBounds.y <= 0.0f || playerBounds.x + playerBounds.w >= windowBounds.w || playerBounds.y + playerBounds.h >= windowBounds.h) {
+				scene.Reset();
+				directionX = 1.0f;
+				directionY = 0.0f;
+				moveTimer = 0.0f;
+				const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
+				SDL_SetWindowTitle(window, title.c_str());
+				continue;
+			}
 
-		if (world.transforms.contains(scene.collectibleId)) {
-			const TransformComponent& collectible = world.transforms.at(scene.collectibleId);
-			const SDL_FRect collectibleBounds{ collectible.x, collectible.y, blockSize, blockSize };
+			if (world.transforms.contains(scene.collectibleId)) {
+				const TransformComponent& collectible = world.transforms.at(scene.collectibleId);
+				const SDL_FRect collectibleBounds{ collectible.x, collectible.y, blockSize, blockSize };
 
-			if (SDL_HasIntersectionF(&playerBounds, &collectibleBounds) == SDL_TRUE) {
-				const bool collected = world.DestroyEntity(scene.collectibleId);
+				if (SDL_HasIntersectionF(&playerBounds, &collectibleBounds) == SDL_TRUE) {
+					const bool collected = world.DestroyEntity(scene.collectibleId);
 
-				if (collected) {
-					scene.score++;
-					scene.SpawnCollectible();
-					const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
-					SDL_SetWindowTitle(window, title.c_str());
+					if (collected) {
+						scene.score++;
+						scene.GrowSnake(oldTail);
+						scene.SpawnCollectible();
+						const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
+						SDL_SetWindowTitle(window, title.c_str());
+					}
 				}
 			}
+
 		}
 
 		SDL_SetRenderDrawColor(renderer, 25, 25, 35, 255);
 		SDL_RenderClear(renderer);
 		SDL_SetRenderDrawColor(renderer, 240, 200, 80, 255);
 
+		const float alpha = std::clamp(moveTimer / moveInterval, 0.0f, 1.0f);
 		for (const Entity& entity : world.entities) {
-			const TransformComponent& transform = world.transforms.at(entity.id);
-			const SDL_FRect rectangle{ transform.x, transform.y, blockSize, blockSize };
+			const TransformComponent& current = world.transforms.at(entity.id);
+
+			float renderX = current.x;
+			float renderY = current.y;
+
+			if (scene.previousTransforms.contains(entity.id)) {
+				const TransformComponent& previous = scene.previousTransforms.at(entity.id);
+				renderX = previous.x + (current.x - previous.x) * alpha;
+				renderY = previous.y + (current.y - previous.y) * alpha;
+			}
+
+			const SDL_FRect rectangle{ renderX, renderY, blockSize, blockSize };
+
 			SDL_RenderFillRectF(renderer, &rectangle);
 		}
 

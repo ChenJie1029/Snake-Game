@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 #include <cmath>
+#include <algorithm>
 #include <SDL.h>
 
 #include "World.h"
