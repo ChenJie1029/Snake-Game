@@ -31,7 +31,7 @@ int main() {
 	World& world = scene.world;
 
 	const float blockSize = 32.0f;
-	SDL_SetWindowTitle(window, "Snake Game | Score: 0");
+	SDL_SetWindowTitle(window, "Snake Game | Press SPACE to Start");
 
 	const float moveInterval = 0.15f;
 	float moveTimer = 0.0f;
@@ -44,6 +44,9 @@ int main() {
 
 	// 逐帧处理事件并绘制
 	bool running = true;
+	bool gameStarted = false;
+	int MaxScore = LoadHighScore();
+
 	while (running) {
 		SDL_Event event{};
 
@@ -53,7 +56,13 @@ int main() {
 			}
 			else if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_r && event.key.repeat == 0) {
 				scene.Reset();
-				SDL_SetWindowTitle(window, "Snake Game | Score: 0");
+				gameStarted = false;
+				directionX = 1.0f;
+				directionY = 0.0f;
+				moveTimer = 0.0f;
+
+				const std::string title = "Snake Game | Press SPACE to Start | High Score: " + std::to_string(MaxScore);
+				SDL_SetWindowTitle(window, title.c_str());
 			}
 
 			if (event.type == SDL_KEYDOWN) {
@@ -85,6 +94,16 @@ int main() {
 						directionY = 0.0f;
 					}
 					break;
+
+				case SDLK_SPACE:
+					if (!gameStarted) {
+						gameStarted = true;
+						moveTimer = 0.0f;
+						const std::string title = "Snake Game | Score: 0 | High Score: " + std::to_string(MaxScore);
+						SDL_SetWindowTitle(window, title.c_str());
+					}
+					break;
+
 				}
 			}
 		}
@@ -97,11 +116,11 @@ int main() {
 		const float deltaTime = static_cast<float>(currentCounter - previousCounter) / static_cast<float>(performanceFrequency);
 		previousCounter = currentCounter;
 
+		if (gameStarted) {
+			moveTimer += deltaTime;
+		}
 
-
-		moveTimer += deltaTime;
-
-		if (moveTimer >= moveInterval) {
+		if (gameStarted && moveTimer >= moveInterval) {
 			moveTimer -= moveInterval;
 
 			const TransformComponent oldTail = scene.MoveSnake(directionX * blockSize, directionY * blockSize);
@@ -112,12 +131,40 @@ int main() {
 			SDL_FRect playerBounds{ player.x, player.y, blockSize, blockSize };
 
 			if (playerBounds.x <= 0.0f || playerBounds.y <= 0.0f || playerBounds.x + playerBounds.w >= windowBounds.w || playerBounds.y + playerBounds.h >= windowBounds.h) {
+				if (scene.score >= MaxScore) {
+					MaxScore = scene.score;
+					SaveHighScore(MaxScore);
+				}
+
 				scene.Reset();
+				gameStarted = false;
+
 				directionX = 1.0f;
 				directionY = 0.0f;
 				moveTimer = 0.0f;
-				const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
+
+				const std::string title = "Snake Game | Press SPACE to Start | High Score: " + std::to_string(MaxScore);
 				SDL_SetWindowTitle(window, title.c_str());
+
+				continue;
+			}
+
+			if (scene.SelfCollision(playerBounds)) {
+				if (scene.score >= MaxScore) {
+					MaxScore = scene.score;
+					SaveHighScore(MaxScore);
+				}
+
+				scene.Reset();
+				gameStarted = false;
+
+				directionX = 1.0f;
+				directionY = 0.0f;
+				moveTimer = 0.0f;
+
+				const std::string title = "Snake Game | Press SPACE to Start | High Score: " + std::to_string(MaxScore);
+				SDL_SetWindowTitle(window, title.c_str());
+
 				continue;
 			}
 
@@ -132,7 +179,7 @@ int main() {
 						scene.score++;
 						scene.GrowSnake(oldTail);
 						scene.SpawnCollectible();
-						const std::string title = "Snake Game | Score: " + std::to_string(scene.score);
+						const std::string title = "Snake Game | Score: " + std::to_string(scene.score) + " | High Score: " + std::to_string(MaxScore);
 						SDL_SetWindowTitle(window, title.c_str());
 					}
 				}

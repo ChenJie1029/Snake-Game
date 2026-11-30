@@ -2,6 +2,7 @@
 
 #include <random>
 #include <vector>
+#include <SDL.h>
 
 #include "World.h"
 
@@ -20,4 +21,5 @@ struct Scene {
 	void GrowSnake(const TransformComponent& position);
 
 	TransformComponent MoveSnake(float dx, float dy); // 返回移动之前蛇尾的位置
+	bool SelfCollision(const SDL_FRect& playerBounds); // 检测蛇头是否和蛇身接触
 };

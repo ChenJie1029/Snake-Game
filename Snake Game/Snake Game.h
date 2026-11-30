@@ -14,5 +14,6 @@
 #include "World.h"
 #include "Scene.h"
 #include "MovementSystem.h"
+#include "FileIO.h"
 
 // TODO: 在此处引用程序需要的其他标头。

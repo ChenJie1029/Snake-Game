@@ -85,3 +85,20 @@ TransformComponent Scene::MoveSnake(float dx, float dy) {
 
 	return oldTail;
 }
+
+bool Scene::SelfCollision(const SDL_FRect& playerBounds) {
+	bool selfCollision = false;
+
+	// 遍历所有蛇身
+	for (int body : snakeBody) {
+		const TransformComponent& bodyPosition = world.transforms.at(body);
+		const SDL_FRect snakeBodyBounds{bodyPosition.x, bodyPosition.y, 32, 32};
+
+		if (SDL_HasIntersectionF(&playerBounds, &snakeBodyBounds) == SDL_TRUE) {
+			selfCollision = true;
+			break;
+		}
+	}
+
+	return selfCollision;
+}
