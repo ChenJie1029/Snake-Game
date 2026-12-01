@@ -1,7 +1,15 @@
 add_executable(CMakeTarget
     "Snake Game.cpp"
     "Snake Game.h"
- "Scene.h" "Scene.cpp" "World.h" "World.cpp" "MovementSystem.h" "MovementSystem.cpp"   "FileIO.h" "FileIO.cpp")
+    "Scene.h"
+    "Scene.cpp"
+    "World.h"
+    "World.cpp"
+    "MovementSystem.h"
+    "MovementSystem.cpp"
+    "FileIO.h"
+    "FileIO.cpp"
+)
 
 set_property(TARGET CMakeTarget PROPERTY CXX_STANDARD 20)
 
@@ -15,4 +23,5 @@ target_compile_definitions(CMakeTarget PRIVATE
 
 target_link_libraries(CMakeTarget PRIVATE
     SDL2::SDL2-static
+    SDL2_image::SDL2_image-static
 )

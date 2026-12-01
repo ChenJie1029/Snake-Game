@@ -8,6 +8,13 @@ int main() {
 		return 1;
 	}
 
+	// 初始化PNG图片支持
+	if ((IMG_Init(IMG_INIT_PNG) & IMG_INIT_PNG) == 0) {
+		std::cerr << IMG_GetError() << '\n';
+		SDL_Quit();
+		return 1;
+	}
+
 	// 创建窗口
 	SDL_Window* window = SDL_CreateWindow("Snake Game", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 800, 600, SDL_WINDOW_SHOWN);
 	if (window == nullptr) {
@@ -25,6 +32,70 @@ int main() {
 		return 1;
 	}
 
+	// 统一定义一个资源目录
+	const std::string assetsPath = "C:/Projects/VisualStudio/2026/Snake Game/Snake Game/assets/";
+
+	// 加载收集物图片
+	SDL_Texture* appleTexture = IMG_LoadTexture(renderer, (assetsPath + "apple.png").c_str());
+
+	if (appleTexture == nullptr) {
+		std::cerr << IMG_GetError() << '\n';
+
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroyWindow(window);
+		IMG_Quit();
+		SDL_Quit();
+
+		return 1;
+	}
+
+	// 蛇头的图片
+	SDL_Texture* headTextures[4]{};
+	const char* headPaths[4] = {"head_up.png", "head_down.png", "head_left.png", "head_right.png"};
+
+	// 蛇尾的图片
+	SDL_Texture* tailTextures[4]{};
+	const char* tailPaths[4] = { "tail_up.png", "tail_down.png", "tail_left.png", "tail_right.png" };
+
+	// 蛇身的图片
+	SDL_Texture* bodyTexture = IMG_LoadTexture(renderer, (assetsPath + "body.png").c_str());
+
+	for (int i = 0; i < 4; ++i) {
+		std::string path = assetsPath + headPaths[i];
+
+		headTextures[i] = IMG_LoadTexture(renderer, path.c_str());
+
+		if (headTextures[i] == nullptr) {
+			std::cerr << "Failed to load: " << path << '\n';
+			std::cerr << IMG_GetError() << '\n';
+
+			SDL_DestroyRenderer(renderer);
+			SDL_DestroyWindow(window);
+			IMG_Quit();
+			SDL_Quit();
+
+			return 1;
+		}
+	}
+
+	for (int i = 0; i < 4; ++i) {
+		std::string path = assetsPath + tailPaths[i];
+
+		tailTextures[i] = IMG_LoadTexture(renderer, path.c_str());
+
+		if (tailTextures[i] == nullptr) {
+			std::cerr << "Failed to load: " << path << '\n';
+			std::cerr << IMG_GetError() << '\n';
+
+			SDL_DestroyRenderer(renderer);
+			SDL_DestroyWindow(window);
+			IMG_Quit();
+			SDL_Quit();
+
+			return 1;
+		}
+	}
+
 	// 创建世界和两个实体
 	Scene scene; // 创建场景对象
 	scene.Reset();
@@ -33,7 +104,7 @@ int main() {
 	const float blockSize = 32.0f;
 	SDL_SetWindowTitle(window, "Snake Game | Press SPACE to Start");
 
-	const float moveInterval = 0.15f;
+	float moveInterval = 0.15f;
 	float moveTimer = 0.0f;
 
 	float directionX = 1.0f;
@@ -45,6 +116,8 @@ int main() {
 	// 逐帧处理事件并绘制
 	bool running = true;
 	bool gameStarted = false;
+	int headDirection = 3;
+	int tailDirection = 2;
 	int MaxScore = LoadHighScore();
 
 	while (running) {
@@ -60,6 +133,9 @@ int main() {
 				directionX = 1.0f;
 				directionY = 0.0f;
 				moveTimer = 0.0f;
+
+				headDirection = 3;
+				tailDirection = 2;
 
 				const std::string title = "Snake Game | Press SPACE to Start | High Score: " + std::to_string(MaxScore);
 				SDL_SetWindowTitle(window, title.c_str());
@@ -143,6 +219,9 @@ int main() {
 				directionY = 0.0f;
 				moveTimer = 0.0f;
 
+				headDirection = 3;
+				tailDirection = 2;
+
 				const std::string title = "Snake Game | Press SPACE to Start | High Score: " + std::to_string(MaxScore);
 				SDL_SetWindowTitle(window, title.c_str());
 
@@ -162,6 +241,9 @@ int main() {
 				directionY = 0.0f;
 				moveTimer = 0.0f;
 
+				headDirection = 3;
+				tailDirection = 2;
+
 				const std::string title = "Snake Game | Press SPACE to Start | High Score: " + std::to_string(MaxScore);
 				SDL_SetWindowTitle(window, title.c_str());
 
@@ -178,6 +260,7 @@ int main() {
 					if (collected) {
 						scene.score++;
 						scene.GrowSnake(oldTail);
+						moveInterval = std::max(0.05f, moveInterval - 0.001f);
 						scene.SpawnCollectible();
 						const std::string title = "Snake Game | Score: " + std::to_string(scene.score) + " | High Score: " + std::to_string(MaxScore);
 						SDL_SetWindowTitle(window, title.c_str());
@@ -202,11 +285,61 @@ int main() {
 				const TransformComponent& previous = scene.previousTransforms.at(entity.id);
 				renderX = previous.x + (current.x - previous.x) * alpha;
 				renderY = previous.y + (current.y - previous.y) * alpha;
+
+				if (entity.id == scene.playerId) {
+					float dx = current.x - previous.x;
+					float dy = current.y - previous.y;
+
+					if (dx > 0) {
+						headDirection = 3;
+					}
+					else if (dx < 0) {
+						headDirection = 2;
+					}
+					else if (dy < 0) {
+						headDirection = 0;
+					}
+					else if (dy > 0) {
+						headDirection = 1;
+					}
+				}
 			}
 
 			const SDL_FRect rectangle{ renderX, renderY, blockSize, blockSize };
 
-			SDL_RenderFillRectF(renderer, &rectangle);
+			if (entity.id == scene.collectibleId) {
+				SDL_RenderCopyF(renderer, appleTexture, nullptr, &rectangle);
+			}
+			else if (entity.id == scene.playerId) {
+				SDL_RenderCopyF(renderer, headTextures[headDirection], nullptr, &rectangle);
+			}
+			else if (!scene.snakeBody.empty() && entity.id == scene.snakeBody.back()) {
+				if (scene.snakeBody.size() >= 2) {
+					int beforeTailId = scene.snakeBody[scene.snakeBody.size() - 2];
+					const TransformComponent& beforeTail = world.transforms.at(beforeTailId);
+
+					float dx = current.x - beforeTail.x;
+					float dy = current.y - beforeTail.y;
+
+					if (dx > 0) {
+						tailDirection = 3;
+					}
+					else if (dx < 0) {
+						tailDirection = 2;
+					}
+					else if (dy < 0) {
+						tailDirection = 0;
+					}
+					else if (dy > 0) {
+						tailDirection = 1;
+					}
+				}
+
+				SDL_RenderCopyF(renderer, tailTextures[tailDirection], nullptr, &rectangle);
+			}
+			else {
+				SDL_RenderCopyF(renderer, bodyTexture, nullptr, &rectangle);
+			}
 		}
 
 		SDL_RenderPresent(renderer);
@@ -214,8 +347,17 @@ int main() {
 	}
 
 	// 释放资源并退出
+	SDL_DestroyTexture(appleTexture);
+	SDL_DestroyTexture(bodyTexture);
+	for (int i = 0; i < 4; ++i) {
+		SDL_DestroyTexture(headTextures[i]);
+		SDL_DestroyTexture(tailTextures[i]);
+	}
+
 	SDL_DestroyRenderer(renderer);
 	SDL_DestroyWindow(window);
+
+	IMG_Quit();
 	SDL_Quit();
 
 	return 0;

@@ -51,7 +51,14 @@ void Scene::Reset() {
 	score = 0;
 	collectibleId = 0;
 
-	playerId = world.CreateEntity("player", TransformComponent{ 80.0f, 240.0f });
+	// 蛇头
+	playerId = world.CreateEntity("player", TransformComponent{ 96.0f, 256.0f });
+
+	// 蛇身
+	GrowSnake(TransformComponent{ 64.0f, 256.0f });
+
+	// 蛇尾
+	GrowSnake(TransformComponent{ 32.0f,256.0f });
 
 	SpawnCollectible();
 }
