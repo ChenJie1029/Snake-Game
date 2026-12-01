@@ -25,3 +25,12 @@ target_link_libraries(CMakeTarget PRIVATE
     SDL2::SDL2-static
     SDL2_image::SDL2_image-static
 )
+
+# 编译完成后自动复制图片资源
+add_custom_command(
+    TARGET CMakeTarget
+    POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        "$<TARGET_FILE_DIR:CMakeTarget>/assets"
+)

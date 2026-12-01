@@ -33,7 +33,22 @@ int main() {
 	}
 
 	// 统一定义一个资源目录
-	const std::string assetsPath = "C:/Projects/VisualStudio/2026/Snake Game/Snake Game/assets/";
+	char* basePath = SDL_GetBasePath();
+
+	if (basePath == nullptr) {
+		std::cerr << SDL_GetError() << '\n';
+
+		SDL_DestroyRenderer(renderer);
+		SDL_DestroyWindow(window);
+		IMG_Quit();
+		SDL_Quit();
+
+		return 1;
+	}
+
+	const std::string assetsPath = std::string(basePath) + "assets/";
+
+	SDL_free(basePath);
 
 	// 加载收集物图片
 	SDL_Texture* appleTexture = IMG_LoadTexture(renderer, (assetsPath + "apple.png").c_str());
